@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prototype Pattern - Product Cloning</title>
+  <style>
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      margin: 20px; 
+      background: #f3f6fa;
+      color: #333;
+    }
+    h2, h3 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .form-section, .template-section, .clone-section {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      margin: 20px auto;
+      max-width: 700px;
+    }
+    label { display: block; margin: 8px 0; }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    button {
+      background: #3498db;
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #2980b9;
+      transform: scale(1.05);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px;
+      margin-top: 15px;
+    }
+    .product-card {
+      padding: 15px;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #ddd;
+      text-align: center;
+      transition: 0.3s;
+    }
+    .product-card:hover {
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      transform: translateY(-5px);
+    }
+    .product-card strong {
+      display: block;
+      font-size: 18px;
+      margin-bottom: 8px;
+      color: #2c3e50;
+    }
+    .product-details {
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 10px;
+    }
+    .clone-badge {
+      display: inline-block;
+      background: #27ae60;
+      color: white;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>🛍️ Product Prototype System</h2>
+
+<!-- Product Creation Form -->
+<div class="form-section">
+  <h3>Create Product Template</h3>
+  <label>Product Name: <input type="text" id="productName" /></label>
+  <label>Size:
+    <select id="productSize">
+      <option>S</option>
+      <option>M</option>
+      <option>L</option>
+      <option>XL</option>
+    </select>
+  </label>
+  <label>Color: <input type="text" id="productColor" /></label>
+  <label>Price: <input type="number" id="productPrice" /></label>
+  <button onclick="addProduct()">➕ Add Product Template</button>
+</div>
+
+<!-- Product Templates -->
+<div class="template-section">
+  <h3>Product Templates</h3>
+  <div id="templateList" class="grid"></div>
+</div>
+
+<!-- Cloned Products -->
+<div class="clone-section">
+  <h3>Cloned Products</h3>
+  <div id="cloneList" class="grid"></div>
+</div>
+
+<script>
+// =================== PROTOTYPE PATTERN ===================
+class Product {
+  constructor(name, size, color, price) {
+    this.name = name;
+    this.size = size;
+    this.color = color;
+    this.price = price;
+  }
+
+  clone() {
+    return Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+  }
+}
+
+// =================== STATE ===================
+const templates = [];
+const clones = [];
+
+// =================== UI ACTIONS ===================
+function addProduct() {
+  const name = document.getElementById('productName').value;
+  const size = document.getElementById('productSize').value;
+  const color = document.getElementById('productColor').value;
+  const price = parseFloat(document.getElementById('productPrice').value);
+
+  if (!name || !color || isNaN(price)) {
+    alert('Please fill in all fields correctly.');
+    return;
+  }
+
+  const newProduct = new Product(name, size, color, price);
+  templates.push(newProduct);
+
+  renderTemplates();
+}
+
+function cloneProduct(index) {
+  const original = templates[index];
+  const cloned = original.clone();
+  cloned.name += " (Clone)";
+  clones.push(cloned);
+
+  renderClones();
+}
+
+function deleteClone(index) {
+  clones.splice(index, 1); // remove one element
+  renderClones();
+}
+
+function deleteAllClones() {
+  clones.length = 0; // clear all
+  renderClones();
+}
+
+// =================== RENDER ===================
+function renderTemplates() {
+  const container = document.getElementById('templateList');
+  container.innerHTML = "";
+
+  if (templates.length === 0) {
+    container.innerHTML = "<p>No product templates yet.</p>";
+    return;
+  }
+
+  templates.forEach((template, index) => {
+    const card = document.createElement('div');
+    card.className = 'product-card';
+    card.innerHTML = `
+      <strong>${template.name}</strong>
+      <div class="product-details">
+        Size: ${template.size} <br>
+        Color: ${template.color} <br>
+        Price: $${template.price}
+      </div>
+      <button onclick="cloneProduct(${index})">🧬 Clone This Product</button>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function renderClones() {
+  const container = document.getElementById('cloneList');
+  container.innerHTML = "";
+
+  if (clones.length === 0) {
+    container.innerHTML = "<p>No clones yet.</p>";
+    return;
+  }
+
+  // Add delete all button
+  const deleteAllBtn = document.createElement('button');
+  deleteAllBtn.textContent = "🗑 Delete All Clones";
+  deleteAllBtn.style.background = "#c0392b";
+  deleteAllBtn.style.marginBottom = "15px";
+  deleteAllBtn.onclick = deleteAllClones;
+  container.appendChild(deleteAllBtn);
+
+  clones.forEach((product, idx) => {
+    const card = document.createElement('div');
+    card.className = 'product-card';
+    card.innerHTML = `
+      <strong>${product.name}</strong>
+      <div class="product-details">
+        Size: ${product.size} <br>
+        Color: ${product.color} <br>
+        Price: $${product.price}
+      </div>
+      <span class="clone-badge">Clone #${idx + 1}</span>
+      <br><br>
+      <button style="background:#e74c3c" onclick="deleteClone(${idx})">🗑 Delete</button>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// =================== INITIAL PRODUCTS ===================
+window.onload = () => {
+  templates.push(new Product("Basic T-Shirt", "M", "Black", 19.99));
+  templates.push(new Product("Denim Jeans", "L", "Blue", 49.99));
+  templates.push(new Product("Running Shoes", "XL", "White", 89.99));
+  templates.push(new Product("Hoodie", "M", "Gray", 39.99));
+  templates.push(new Product("Leather Jacket", "L", "Brown", 129.99));
+  renderTemplates();
+};
+</script>
+
+</body>
+</html>
